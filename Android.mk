@@ -17,7 +17,7 @@ BUILD_TOP := $(shell pwd)
 ifneq ($(filter x86%,$(TARGET_ARCH)),)
 LOCAL_PATH := $(call my-dir)
 
-RELEASE_OS_TITLE := BlissOS
+RELEASE_OS_TITLE := WebDroid x86
 VER := $(VERSION)
 
 include $(CLEAR_VARS)
@@ -70,7 +70,7 @@ $(INITRD_RAMDISK): $(initrd_bin) $(systemimg) $(TARGET_INITRD_SCRIPTS) | $(ACP) 
 	mkdir -p $(addprefix $(TARGET_INITRD_OUT)/,android apex mnt proc scripts sys tmp)
 	$(if $(TARGET_INITRD_SCRIPTS),$(ACP) -p $(TARGET_INITRD_SCRIPTS) $(TARGET_INITRD_OUT)/scripts)
 	echo "VER=$(VER)" > $(TARGET_INITRD_OUT)/scripts/00-ver
-	$(if $(RELEASE_OS_TITLE),echo "OS_TITLE=$(RELEASE_OS_TITLE)" >> $(TARGET_INITRD_OUT)/scripts/00-ver)
+	$(if $(RELEASE_OS_TITLE),echo "OS_TITLE='$(RELEASE_OS_TITLE)'" >> $(TARGET_INITRD_OUT)/scripts/00-ver)
 	$(if $(INSTALL_PREFIX),echo "INSTALL_PREFIX=$(INSTALL_PREFIX)" >> $(TARGET_INITRD_OUT)/scripts/00-ver)
 	$(ACP) -dpr $(initrd_dir)/* $(initrd_lib_dir)/* $(TARGET_INITRD_OUT)
 	cd $(TARGET_INITRD_OUT); find . | cpio -o | gzip -9 > ../initrd.img
@@ -89,19 +89,20 @@ ifneq ($(shell test -d $(LOCAL_PATH)/iso && echo exists), exists)
 endif
 
 MOD_DATE := $(shell date +"%Y%m%d%H%M%S"00)
-DISK_LABEL := $(if $(RELEASE_OS_TITLE),$(RELEASE_OS_TITLE),Android-x86)_$(shell date "+%Y%m%d")
+DISK_LABEL := $(if $(RELEASE_OS_TITLE),$(subst $(space),_,$(RELEASE_OS_TITLE)),Android-x86)_$(shell date "+%Y%m%d")
 BOOT_HYBRID := $(LOCAL_PATH)/boot_hybrid.img
 iso_dir := $(PRODUCT_OUT)/iso
 $(iso_dir): $(shell find $(LOCAL_PATH)/iso -type f | sort -r) | $(ACP)
 	$(hide) rm -rf $@
 	$(ACP) -pr $(dir $<) $@
+	$(hide) sed -i "s|OS_TITLE VER|OS_TITLE|" $@/boot/grub/grub.cfg
 	$(hide) sed -i "s|OS_TITLE|$(if $(RELEASE_OS_TITLE),$(RELEASE_OS_TITLE),Android-x86)|" $@/boot/grub/grub.cfg
 	$(hide) sed -i "s|BlissOSLive|$(DISK_LABEL)|" $@/boot/grub/grub.cfg
 	$(hide) sed -i "s|CMDLINE|$(BOARD_KERNEL_CMDLINE)|" $@/boot/grub/grub.cfg
 	$(hide) sed -i "s|VER|$(VER)|" $@/boot/grub/grub.cfg
 	$(hide) echo "$(BOARD_KERNEL_CMDLINE)" > $@/cmdline.txt
 
-ISO_IMAGE := $(PRODUCT_OUT)/$(BLISS_BUILD_ZIP).iso
+ISO_IMAGE := $(PRODUCT_OUT)/WebDroid-x86-$(shell date "+%Y%m%d").iso
 $(ISO_IMAGE): $(iso_dir) $(BUILT_IMG)
 	@echo ----- Making iso image ------
 	PATH="/sbin:/usr/sbin:/bin:/usr/bin"; \
